@@ -196,3 +196,33 @@ def test_fallback_never_uses_a_candidate(monkeypatch):
     with pytest.raises(Exception):
         p.chat([], model="designer", allow_fallback=True)
     assert set(called) == {"designer", "spare"}
+
+
+def test_step_mode_runs_without_threads_and_retries_once(tmp_path):
+    """RUN_MODE=step (PythonAnywhere): each POST /step does one LLM call; same results and retry rule."""
+    from app.llm import LLMError, ScriptedProvider
+    from app.mock_provider import MockProvider
+    mock, tries = MockProvider(), {}
+
+    def fn(messages, purpose, ctx, model):
+        if purpose == "answer" and model == "mock-weak":
+            title = ctx["task"]["title"]
+            tries[title] = tries.get(title, 0) + 1
+            if title.endswith("1"):
+                raise LLMError("HTTP 429: rate limit reached on mock-weak")
+        return mock.chat(messages, model=model, purpose=purpose, context=ctx)[0]
+    app = create_app(Settings(step_mode=True), provider=ScriptedProvider(fn), db=DB(tmp_path / "t.db"))
+    c = app.test_client()
+    rid = c.post("/api/runs", json={"domain": "port logistics", "n_tasks": 3}).get_json()["id"]
+    assert c.get(f"/api/runs/{rid}").get_json()["status"] == "designing"
+    steps = 0
+    while c.post(f"/api/runs/{rid}/step").get_json()["advanced"]:
+        steps += 1
+        assert steps < 50
+    run = c.get(f"/api/runs/{rid}").get_json()
+    assert run["status"] == "done", run["error"]
+    assert run["done"] == run["total"] == 12
+    weak = next(r for r in run["stats"]["leaderboard"] if r["model"] == "mock-weak")
+    strong = next(r for r in run["stats"]["leaderboard"] if r["model"] == "mock-strong")
+    assert strong["score_pct"] == 100.0 and weak["graded"] == 2 and weak["not_graded"] == 1
+    assert max(tries.values()) == 2   # the unreachable task was tried exactly twice

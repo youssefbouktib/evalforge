@@ -20,12 +20,18 @@ from .llm import LLMError, Provider
 log = logging.getLogger("evalforge.pipeline")
 DESIGN_BATCH = 4
 RETRY_PAUSE_S = 20.0
+ABANDONED_AFTER_S = 600.0   # step mode: a run nobody has advanced for 10 minutes is given up
 
 
 class Pipeline:
     def __init__(self, db: DB, provider: Provider, settings: Settings):
         self.db, self.provider, self.settings = db, provider, settings
         self._threads: dict[str, threading.Thread] = {}
+        # step mode (hosts without background threads, e.g. PythonAnywhere): the page advances the run
+        self._step_lock = threading.Lock()
+        self._design_failures: Counter = Counter()
+        self._retried: set[tuple[int, str]] = set()
+        self._touched: dict[str, float] = {}
 
     def config(self) -> dict:
         s = self.settings
@@ -37,6 +43,11 @@ class Pipeline:
         if candidates:
             cfg["candidates"] = candidates
         rid = self.db.create_run(domain, notes, n_tasks, cfg)
+        if self.settings.step_mode:
+            self.db.update_run(rid, status="designing", total=n_tasks, done=0,
+                               stage_msg="Designer agent is writing tasks and rubrics")
+            self._touched[rid] = time.time()
+            return rid
         t = threading.Thread(target=self.run, args=(rid,), daemon=True, name=f"run-{rid}")
         self._threads[rid] = t
         t.start()
@@ -134,6 +145,100 @@ class Pipeline:
         # 4. Analyst writes the report from the computed statistics.
         self.db.update_run(rid, status="reporting", stage_msg="Analyst agent is writing the report")
         self.db.update_run(rid, status="done", report=self.report(rid), stage_msg="", finished_at=time.time())
+
+    # ------------------------------------------------------------ step mode
+    def step(self, rid: str) -> bool:
+        """Do the next unit of work of a run (one LLM call) and return; False when nothing was done.
+
+        Same stages and rules as the threaded run: candidates are never replaced, a failed answer is retried
+        once after the others, and an answer that still fails is recorded as not graded rather than 0.
+        """
+        if not self._step_lock.acquire(blocking=False):
+            return False   # another request is already advancing a run
+        try:
+            run = self.db.get_run(rid)
+            if not run or run["status"] in ("done", "failed"):
+                return False
+            self._touched[rid] = time.time()
+            try:
+                self._step(run)
+            except Exception as e:  # noqa: BLE001
+                log.error("run %s failed: %s\n%s", rid, e, traceback.format_exc())
+                self.db.update_run(rid, status="failed", error=str(e)[:500], finished_at=time.time())
+            return True
+        finally:
+            self._step_lock.release()
+
+    def _step(self, run: dict) -> None:
+        rid, cfg = run["id"], run["config"]
+        models = cfg["candidates"]
+        tasks = self.db.tasks(rid)
+
+        if run["status"] == "designing":
+            if len(tasks) < run["n_tasks"] and self._design_failures[rid] < 3:
+                want = min(DESIGN_BATCH, run["n_tasks"] - len(tasks))
+                try:
+                    batch, _ = agents.design_tasks(self.provider, cfg["designer"], run["domain"], want,
+                                                   [t["title"] for t in tasks], run["notes"])
+                except (ValueError, LLMError) as e:
+                    self._design_failures[rid] += 1
+                    log.warning("design batch failed: %s", e)
+                    return
+                for t in batch:
+                    self.db.add_task(rid, len(tasks), t)
+                    tasks.append(t)
+                self.db.update_run(rid, done=len(tasks))
+                return
+            if not tasks:
+                raise RuntimeError("The Designer agent could not write any valid task.")
+            self.db.update_run(rid, status="evaluating", total=len(tasks) * len(models) * 2, done=0,
+                               stage_msg=f"{len(models)} models are answering {len(tasks)} tasks; "
+                                         "the Judge grades as they finish")
+            return
+
+        if run["status"] == "evaluating":
+            answers = self.db.answers(rid)
+            by_id = {t["id"]: t for t in tasks}
+            # grade waiting answers first, so results appear while the rest are still being answered
+            for a in answers:
+                if a["verdict"] is None and not a["error"]:
+                    t = by_id[a["task_id"]]
+                    try:
+                        verdict, used = agents.judge_answer(self.provider, cfg["judge"], t, a["answer"], a["model"])
+                        score, max_score = agents.score_verdict(t, verdict["criteria"])
+                        self.db.set_verdict(a["id"], verdict, used, score, max_score)
+                    except (ValueError, LLMError) as e:
+                        self.db.set_verdict(a["id"], None, None, None, None, error=f"judge failed: {str(e)[:250]}")
+                    self.db.bump_progress(rid)
+                    return
+            done = {(a["task_id"], a["model"]) for a in answers}
+            todo = [(t, m) for t in tasks for m in models if (t["id"], m) not in done]
+            if todo:
+                # models take turns, so no single model's per-minute quota is hit; failed pairs go last
+                todo.sort(key=lambda p: ((p[0]["id"], p[1]) in self._retried, p[0]["idx"]))
+                t, m = todo[0]
+                second_try = (t["id"], m) in self._retried
+                t0 = time.monotonic()
+                try:
+                    text, err = agents.answer_task(self.provider, m, t)[0], None
+                except LLMError as e:
+                    text, err = "", str(e)[:300]
+                ms = int((time.monotonic() - t0) * 1000)
+                if err and not second_try:
+                    self._retried.add((t["id"], m))
+                    return
+                self.db.add_answer(rid, t["id"], m, text, ms, err)
+                self.db.bump_progress(rid, 2 if err else 1)   # not reachable: nothing for the Judge to do
+                return
+            self.db.update_run(rid, status="reporting", stage_msg="Analyst agent is writing the report")
+            return
+
+        if run["status"] == "reporting":
+            self.db.update_run(rid, status="done", report=self.report(rid), stage_msg="", finished_at=time.time())
+
+    def abandoned(self, run: dict) -> bool:
+        last = self._touched.get(run["id"], run["created_at"])
+        return self.settings.step_mode and time.time() - last > ABANDONED_AFTER_S
 
     def report(self, rid: str) -> dict:
         """Analyst report from the current statistics (also used to regenerate it after a human review)."""

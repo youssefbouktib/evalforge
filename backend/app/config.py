@@ -44,6 +44,7 @@ class Settings:
     timeout_s: float = 90.0
     max_rate_limit_wait_s: float = 65.0
     max_tasks: int = 20
+    step_mode: bool = False     # RUN_MODE=step: the page advances runs (hosts without background threads)
     load_sample: bool = False   # True when read from the environment (the app); tests start empty
     db_path: Path = field(default_factory=lambda: DATA_DIR / "evalforge.db")
 
@@ -73,6 +74,7 @@ class Settings:
         base.timeout_s = float(os.getenv("LLM_TIMEOUT", "90"))
         base.max_rate_limit_wait_s = float(os.getenv("LLM_MAX_RATE_LIMIT_WAIT", "65"))
         base.max_tasks = int(os.getenv("MAX_TASKS", "20"))
+        base.step_mode = os.getenv("RUN_MODE", "thread").strip().lower() == "step"
         base.load_sample = os.getenv("LOAD_SAMPLE", "true").strip().lower() in {"1", "true", "yes", "on"}
         if os.getenv("EVALFORGE_DB"):
             base.db_path = Path(os.environ["EVALFORGE_DB"])

@@ -21,7 +21,8 @@ MAX_NOTES = 500
 def create_app(settings: Settings | None = None, provider=None, db: DB | None = None) -> Flask:
     settings = settings or Settings.from_env()
     db = db or DB(settings.db_path)
-    db.fail_unfinished()
+    if not settings.step_mode:   # in step mode a run's state is all in the database, so it survives a restart
+        db.fail_unfinished()
     if settings.load_sample and SAMPLE.is_file() and not db.has_sample():
         db.import_run(json.loads(SAMPLE.read_text(encoding="utf-8")))
     pipe = Pipeline(db, provider or make_provider(settings), settings)
@@ -42,7 +43,7 @@ def create_app(settings: Settings | None = None, provider=None, db: DB | None = 
 
     @app.get("/api/health")
     def health():
-        return jsonify({"ok": True, **pipe.config(), "max_tasks": settings.max_tasks})
+        return jsonify({"ok": True, **pipe.config(), "max_tasks": settings.max_tasks, "step_mode": settings.step_mode})
 
     @app.get("/api/runs")
     def runs():
@@ -68,11 +69,22 @@ def create_app(settings: Settings | None = None, provider=None, db: DB | None = 
         if cands is not None:
             if not isinstance(cands, list) or not cands or any(c not in settings.candidate_models for c in cands):
                 return bad("candidates must be a non-empty subset of: " + ", ".join(settings.candidate_models))
+        for r in db.list_runs():
+            if r["status"] not in ("done", "failed") and pipe.abandoned(r):
+                db.update_run(r["id"], status="failed", error="Stopped: the page was closed before the run finished.")
         active = [r for r in db.list_runs() if r["status"] not in ("done", "failed")]
         if active:
             return bad("A run is already in progress; the free model quota allows one at a time.", 409)
         rid = pipe.start(domain, n, notes, cands)
         return jsonify({"id": rid}), 201
+
+    @app.post("/api/runs/<rid>/step")
+    def step_run(rid: str):
+        if not settings.step_mode:
+            return jsonify({"advanced": False})
+        if not db.get_run(rid):
+            return bad("Run not found.", 404)
+        return jsonify({"advanced": pipe.step(rid)})
 
     @app.get("/api/runs/<rid>")
     def get_run(rid: str):

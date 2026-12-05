@@ -14,9 +14,19 @@ export function RunView({ id, onChanged, onDeleted }: { id: string; onChanged: (
   const live = run && !['done', 'failed'].includes(run.status)
   useEffect(() => {
     if (!live) return
-    const t = setInterval(() => { load(); onChanged() }, 2500)
-    return () => clearInterval(t)
-  }, [live, load, onChanged])
+    // On hosts without background workers (RUN_MODE=step) each step request does the next piece of the run;
+    // elsewhere it returns at once and this is a plain 2.5 s poll.
+    let stop = false
+    ;(async () => {
+      while (!stop) {
+        const r = await api.step(id).catch(() => ({ advanced: false }))
+        if (stop) break
+        await load(); onChanged()
+        if (!r.advanced) await new Promise((ok) => setTimeout(ok, 2500))
+      }
+    })()
+    return () => { stop = true }
+  }, [live, id, load, onChanged])
 
   if (err) return <div className="alert">{err}</div>
   if (!run) return <p className="muted">Loading the run</p>

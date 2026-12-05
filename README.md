@@ -88,6 +88,15 @@ Tests (offline, no key): `cd backend && pip install -r requirements-dev.txt && p
 A real run from the Groq free tier is bundled in `backend/sample/sample_run.json` and shown on first start, so the
 app has results to explore without spending any quota.
 
+### Hosting without background workers
+
+By default a run goes on in background threads. Some free hosts (PythonAnywhere) do not allow threads in web
+apps, so `RUN_MODE=step` moves the run forward from the page instead: while a run is open, the browser calls
+`POST /api/runs/<id>/step`, and each call does one LLM call (a design batch, one answer, one grade or the report)
+from state kept in SQLite. The rules are the same (one retry for an unreachable model, then "not graded"). The
+catch is that the page has to stay open, and a run nobody advances for 10 minutes is stopped.
+On PythonAnywhere the WSGI file only needs `from wsgi import application` with `backend/` on `sys.path`.
+
 ## Limitations (honest list)
 
 - **The Designer can be wrong.** Its reference answers are generated, not verified; that is why tasks can be

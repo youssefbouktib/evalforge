@@ -37,7 +37,7 @@ export type Run = RunSummary & {
   notes: string; stage_msg: string; error: string | null; report: Report | null; finished_at: number | null
   tasks: Task[]; answers: Answer[]; stats: Stats
 }
-export type Health = Config & { ok: boolean; max_tasks: number }
+export type Health = Config & { ok: boolean; max_tasks: number; step_mode: boolean }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init })
@@ -52,6 +52,7 @@ export const api = {
   run: (id: string) => req<Run>(`/api/runs/${id}`),
   start: (domain: string, n_tasks: number, notes: string, candidates: string[]) =>
     req<{ id: string }>('/api/runs', { method: 'POST', body: JSON.stringify({ domain, n_tasks, notes, candidates }) }),
+  step: (id: string) => req<{ advanced: boolean }>(`/api/runs/${id}/step`, { method: 'POST' }),
   remove: (id: string) => req<{ ok: boolean }>(`/api/runs/${id}`, { method: 'DELETE' }),
   regenerateReport: (id: string) => req<Report>(`/api/runs/${id}/report`, { method: 'POST' }),
   review: (taskId: number, excluded: boolean, note: string) =>
