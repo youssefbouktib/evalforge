@@ -1,0 +1,4 @@
+flask>=3.0,<4
+flask-cors>=4.0
+python-dotenv>=1.0
+gunicorn>=22.0; platform_system != "Windows"

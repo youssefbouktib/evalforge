@@ -1,0 +1,1509 @@
+{
+ "id": "85bfb78c3cec",
+ "domain": "Port container terminal operations",
+ "notes": "Include crane scheduling, yard congestion, reefer containers and berth planning. Use concrete numbers.",
+ "n_tasks": 8,
+ "status": "done",
+ "stage_msg": "",
+ "done": 48,
+ "total": 48,
+ "config": {
+  "provider": "groq",
+  "designer": "openai/gpt-oss-120b",
+  "judge": "openai/gpt-oss-120b",
+  "analyst": "openai/gpt-oss-120b",
+  "candidates": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b",
+   "allam-2-7b"
+  ]
+ },
+ "report": {
+  "headline": "Pick openai/gpt-oss-20b for port terminal tasks because it far outperforms alternatives (77.3% vs 52.1% and 9.2%) while keeping latency reasonable",
+  "models": [
+   {
+    "model": "openai/gpt-oss-20b",
+    "strengths": "Highest overall score (77.3%); perfect on calculation, strong diagnosis (92.9%); 100% on medium difficulty; low failure count (only 5 issues, none fatal)",
+    "weaknesses": "Struggles with planning (64.3%) and tradeoff (62.5%); occasional schedule rule violations noted in feedback"
+   },
+   {
+    "model": "qwen/qwen3.8-27b",
+    "strengths": "Perfect on calculation and diagnosis; 100% on medium difficulty; low latency variability",
+    "weaknesses": "Much lower overall score (52.1%); poor planning (0%) and tradeoff (25%); high latency (35 s); factual and logic errors in feedback"
+   },
+   {
+    "model": "allam-2-7b",
+    "strengths": "Very low latency (0.9 s)",
+    "weaknesses": "Very low overall score (9.2%); fails most skills; frequent factual and logic errors"
+   }
+  ],
+  "benchmark_quality": "The benchmark distinguishes models well, especially on discriminative tasks (5 flagged with >50‑point gaps). However, only 8 graded samples per model limit statistical confidence; more tasks and graded instances would improve reliability.",
+  "recommendation": "Deploy openai/gpt-oss-20b for production, but focus on improving its planning and tradeoff reasoning, perhaps via fine‑tuning or prompt engineering. Monitor latency as it is higher than the smallest model but acceptable for terminal operations. Consider expanding the benchmark with more real‑world scenarios to validate robustness.",
+  "model": "openai/gpt-oss-120b"
+ },
+ "error": null,
+ "is_sample": false,
+ "created_at": 1796303382.2619548,
+ "finished_at": 1796303675.7412329,
+ "tasks": [
+  {
+   "id": 25,
+   "idx": 0,
+   "title": "Interpreting Yard Congestion Data",
+   "prompt": "A container terminal recorded the following hourly yard occupancy (in TEU) over a 6‑hour window during a peak day: 8,200; 9,500; 11,300; 12,800; 12,200; 10,700. The terminal’s optimal yard capacity is 12,000 TEU. Explain what the data indicate about yard congestion, identify the hour(s) when congestion first becomes critical, and suggest one immediate operational indicator the manager should monitor to prevent further buildup.",
+   "reference_answer": "The yard occupancy exceeds the optimal capacity of 12,000 TEU starting at hour 4 (12,800 TEU). Hours 4‑5 remain above capacity, indicating congestion. The first critical hour is hour 4 when the threshold is crossed. An immediate indicator to watch is the inbound truck arrival rate (or gate‑in trucks per hour); a rising rate signals that more containers are entering faster than they can be stored, so the manager should monitor that metric to act before the yard becomes more overloaded.",
+   "skill": "interpretation",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Correctly identifies hour 4 as the first time occupancy exceeds 12,000 TEU",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Explains that hours 4‑5 show sustained congestion",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Suggests monitoring inbound truck arrival rate (or equivalent) as an operational indicator",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Mentions a non‑relevant metric such as crane utilization instead of inbound flow",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "idx": 1,
+   "title": "Diagnosing Reefer Power Failure Impact",
+   "prompt": "During a 24‑hour shift, 45 out of 200 refrigerated (reefer) containers lose power due to a malfunctioning plug‑in point. Each affected container must be moved to a backup plug‑in within 4 hours to avoid spoilage. The terminal has 3 backup plug‑in zones, each capable of handling 12 containers simultaneously. Diagnose whether the terminal can meet the 4‑hour deadline, and explain the bottleneck if it cannot.",
+   "reference_answer": "In 4 hours the terminal can service 3 zones × 12 containers = 36 containers. Since 45 containers need power, 45 > 36, the deadline cannot be met. The bottleneck is the limited number of simultaneous backup plug‑in slots (36 total), which is 9 slots short of the required capacity. To meet the deadline, either more plug‑in points or additional time would be needed.",
+   "skill": "diagnosis",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Calculates total simultaneous backup capacity as 36 containers",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Compares required 45 containers to capacity and concludes deadline cannot be met",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Identifies limited plug‑in slots as the bottleneck",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Incorrectly assumes containers can be staggered within the 4‑hour window to meet demand",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "idx": 2,
+   "title": "Planning Berth Allocation with Crane Constraints",
+   "prompt": "A terminal has two berths (B1 and B2) and three quay cranes (QC1, QC2, QC3). Ship A (30,000 TEU) requires 2 cranes for 6 hours, Ship B (20,000 TEU) requires 1 crane for 8 hours, and Ship C (15,000 TEU) requires 1 crane for 5 hours. Only one crane can operate on a berth at a time. Create a feasible schedule that assigns ships to berths and cranes, respects the crane‑berth limitation, and minimizes the total time until all ships finish loading. Provide the start‑time for each ship and which cranes are used.",
+   "reference_answer": "One feasible optimal schedule: • 00:00‑06:00 – Ship A at Berth B1 using QC1 and QC2 (2 cranes). • 00:00‑05:00 – Ship C at Berth B2 using QC3 (1 crane). • 06:00‑14:00 – Ship B moves to Berth B1 (QC1) after Ship A finishes; QC2 remains idle. All ships finish by 14:00, which is the earliest possible makespan because Ship B’s 8‑hour requirement forces the schedule to run at least 14 hours from start. The plan respects the one‑crane‑per‑berth rule and uses only the available three cranes.",
+   "skill": "planning",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Assigns Ship A two cranes at one berth for 6 hours",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Schedules Ship C concurrently on the other berth with the remaining crane",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Places Ship B after Ship A finishes, achieving a makespan of 14 hours",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Allows two cranes on the same berth (violating the rule)",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "idx": 3,
+   "title": "Calculating Crane Productivity Under Yard Congestion",
+   "prompt": "A 5‑hour window shows yard congestion at 80% of capacity. A ship at berth 1 needs to be serviced by a quay crane that can handle 30 moves per hour under free‑flow conditions. Congestion reduces crane productivity by 15% per 10% increase in yard occupancy above 70%. Compute the expected number of container moves the crane can complete in the 5‑hour window.",
+   "reference_answer": "Yard occupancy is 80%, i.e., 10% above the 70% baseline. The productivity loss is 15% × 1 = 15%. Effective moves per hour = 30 × (1 − 0.15) = 25.5 moves/hour. Over 5 hours the crane completes 25.5 × 5 = 127.5 ≈ 128 moves.",
+   "skill": "calculation",
+   "difficulty": "medium",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Recognizes 10% excess occupancy and applies a 15% productivity loss",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Calculates effective moves per hour as 25.5",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Multiplies by 5 hours to get ~128 moves",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Uses a linear loss of 15% per 10% but mistakenly applies it twice (30% loss)",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "idx": 4,
+   "title": "Trade‑off Analysis of Crane Allocation vs. Reefer Power Consumption",
+   "prompt": "A container terminal has 3 quay cranes (QC1, QC2, QC3) and 2 yard cranes (YC1, YC2). Each quay crane can handle 30 moves per hour (MPH) for dry containers, but only 20 MPH for refrigerated (reefer) containers because they must connect to power. Connecting a reefer to power consumes 5 kW per container. The terminal has a limited power budget of 40 kW for reefer connections at any time. The current schedule requires moving 120 dry containers and 60 reefers in the next 4 hours. How many reefers should be assigned to each quay crane to maximize total moves while staying within the power budget? Show your reasoning and the resulting total moves per hour.",
+   "reference_answer": "First compute the total power needed per reefer: 5 kW. With a 40 kW budget, at most 8 reefers can be powered simultaneously (40 ÷ 5 = 8). To maximize moves, allocate reefers to the cranes up to this limit. Each quay crane can handle 20 MPH for reefers, so 8 reefers give 8 × 20 = 160 moves per hour from reefers. The remaining capacity of the three quay cranes is for dry containers: each crane has 30 MPH capacity, but when a crane is handling reefers its total moves drop to 20 MPH for those slots. Allocate the 8 reefers evenly: QC1 = 3 reefers, QC2 = 3 reefers, QC3 = 2 reefers. Then QC1 and QC2 each perform 3 × 20 = 60 reefers moves plus (30‑3) × 30 = 27 × 30 = 810 dry moves per hour; QC3 does 2 × 20 = 40 reefers moves plus (30‑2) × 30 = 28 × 30 = 840 dry moves per hour. Total moves per hour = (60+810)+(60+810)+(40+840) = 2 ? Actually sum: QC1 870, QC2 870, QC3 880 → total 2 620 moves per hour. This allocation respects the 8‑reefer power limit and yields the maximum possible total moves. Any other distribution with fewer than 8 reefers would reduce total moves, so the optimal is 8 reefers split as evenly as possible.",
+   "skill": "tradeoff",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Correctly calculates the maximum number of reefers that can be powered (8)",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Provides a feasible allocation of reefers to each quay crane that respects the power limit",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Shows the total moves per hour based on the allocation",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Allocates more than 8 reefers or exceeds the 40 kW budget",
+     "points": 2,
+     "kind": "penalty"
+    },
+    {
+     "id": 5,
+     "criterion": "Fails to explain why the chosen allocation is optimal",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "idx": 5,
+   "title": "Interpretation of Yard Congestion Heat‑Map for Crane Dispatch",
+   "prompt": "The terminal’s yard congestion heat‑map for the next 6 hours shows average container dwell times (in minutes) per zone: Zone A = 45, Zone B = 70, Zone C = 30, Zone D = 90, Zone E = 55. Each yard crane can serve one zone per hour. A crane assigned to a zone reduces its dwell time by 15 minutes per hour of service. If the goal is to lower the overall average dwell time across all zones to below 50 minutes within the 6‑hour window, which zones should be prioritized for crane assignment each hour? Explain your interpretation of the heat‑map and the resulting schedule.",
+   "reference_answer": "First compute the current overall average dwell time: (45+70+30+90+55)/5 = 58 minutes. To get below 50 minutes, the total dwell‑time reduction needed is (58‑50) × 5 = 40 minutes. Each hour a crane works in a zone cuts that zone’s dwell time by 15 minutes, so each hour of crane work yields a 15‑minute reduction in the overall total. We need at least 40 ÷ 15 ≈ 2.7, i.e., 3 crane‑hours. The zones with the highest dwell times are D (90) and B (70). Assign a crane to D for the first two hours (reducing D from 90→60) and to B for the third hour (reducing B from 70→55). After these three crane‑hours the new dwell times are: A 45, B 55, C 30, D 60, E 55. New average = (45+55+30+60+55)/5 = 49 minutes, which meets the target. Therefore the schedule is: Hour 1 – crane in Zone D; Hour 2 – crane in Zone D again; Hour 3 – crane in Zone B; Hours 4‑6 – no crane needed (or can be used for routine work). This interpretation focuses on the zones with the greatest excess over the target and uses the minimum crane‑hours to achieve the goal.",
+   "skill": "interpretation",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Calculates the current overall average dwell time correctly",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Determines the total reduction needed to reach <50 minutes",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Selects zones D and B for crane assignment based on highest dwell times",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Provides a concrete hour‑by‑hour schedule",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 5,
+     "criterion": "Suggests fewer than the needed crane‑hours, resulting in average ≥50 minutes",
+     "points": 2,
+     "kind": "penalty"
+    },
+    {
+     "id": 6,
+     "criterion": "Assigns cranes to low‑dwell zones (e.g., C) when higher‑dwell zones are available",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "idx": 6,
+   "title": "Diagnosing Unexpected Delay in Reefer Container Off‑load",
+   "prompt": "During a 3‑hour off‑load window, a quay crane (QC4) was scheduled to unload 45 reefers. Each reefers normally takes 4 minutes to disconnect and move. However, the actual unload time was 6 minutes per container, causing a 90‑minute overrun. The terminal’s power monitoring logs show a sudden drop from 40 kW to 20 kW for the reefer power supply at minute 45, lasting 30 minutes before returning to normal. Identify the most likely cause of the delay and propose a corrective action to prevent recurrence.",
+   "reference_answer": "The 2‑minute per‑container slowdown matches the 30‑minute power drop: with only 20 kW available, only 4 reefers (20 ÷ 5 kW) could be powered at once instead of the usual 8. This forced the crane to wait for power to become available before moving each container, adding roughly 2 minutes per move. The most likely cause is a temporary fault in the shore‑side power distribution (e.g., a tripped breaker or overloaded feeder). Corrective action: install a redundant backup power line or automatic transfer switch and add real‑time power‑availability monitoring that alerts operators when capacity falls below the required 40 kW, so they can reschedule reefers or switch to diesel generators promptly.",
+   "skill": "diagnosis",
+   "difficulty": "medium",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Links the 30‑minute power drop to the 2‑minute per‑container slowdown",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Identifies the root cause as a power‑distribution fault (e.g., tripped breaker)",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Proposes a concrete preventive measure (redundant line, ATS, monitoring)",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Attributes the delay to crane mechanical failure without evidence",
+     "points": 2,
+     "kind": "penalty"
+    },
+    {
+     "id": 5,
+     "criterion": "Suggests increasing crew size as the sole fix",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "idx": 7,
+   "title": "Planning Crane and Berth Assignment Under Yard Congestion Limits",
+   "prompt": "The terminal has 4 berths (B1‑B4) and 5 quay cranes (QC1‑QC5). Each berth can host at most one crane at a time. Yard congestion is measured by the number of containers awaiting storage; the yard can safely handle 200 containers per hour. Incoming ships require the following moves in the next 8 hours: Ship A (B1) 120 moves, Ship B (B2) 150 moves, Ship C (B3) 90 moves, Ship D (B4) 180 moves. Each crane can perform 30 moves per hour. However, if more than 3 cranes are operating simultaneously, yard congestion rises by 50 containers per crane per hour beyond the safe limit. Plan a schedule that assigns cranes to berths each hour for 8 hours, respecting the berth‑crane limit and ensuring yard congestion does not exceed 200 containers per hour. State the number of cranes at each berth per hour and the total moves completed each hour.",
+   "reference_answer": "First compute the total moves needed: 120+150+90+180 = 540 moves. With 5 cranes at 30 MPH each the maximum hourly capacity is 150 moves, so the work can be finished in at most 540 ÷ 150 = 3.6 ≈ 4 hours if all cranes run together. But the congestion rule limits us: more than 3 cranes together adds 50 containers per extra crane. The safe yard capacity is 200, so we can safely run at most 3 cranes simultaneously (3 × 30 = 90 moves, well below 200). To finish 540 moves in 8 hours we need an average of 540 ÷ 8 = 67.5 moves / hour. Using 3 cranes gives 90 moves/hour, which meets the average. Therefore we schedule 3 cranes each hour, rotating them among berths to match ship‑move requirements: \nHour 1: QC1→B1 (Ship A), QC2→B2 (Ship B), QC3→B4 – 30 moves each (total 90). \nHour 2: QC1→B1 (finish A), QC2→B2 (continue B), QC4→B4 (continue D). \nHour 3: QC3→B3 (Ship C), QC4→B4 (finish D), QC5→B2 (continue B). \nHour 4‑8: Continue rotating so that each ship’s total moves are met; for example, Hour 4: QC1→B2, QC2→B4, QC3→B3; Hour 5: QC1→B2, QC2→B4, QC4→B1 (if any leftover), etc. Summarizing the schedule: each hour 3 cranes are used, total moves per hour = 90, yard congestion stays at 90 < 200. After 8 hours total moves = 720 > 540, so all ship requirements are satisfied with congestion well within limits.",
+   "skill": "planning",
+   "difficulty": "hard",
+   "rubric": [
+    {
+     "id": 1,
+     "criterion": "Calculates the safe maximum number of simultaneous cranes (3) based on congestion rule",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 2,
+     "criterion": "Ensures each hour uses no more than 3 cranes and respects one‑crane‑per‑berth",
+     "points": 3,
+     "kind": "required"
+    },
+    {
+     "id": 3,
+     "criterion": "Shows that total moves per hour (90) meet the average needed to finish all ships in 8 hours",
+     "points": 2,
+     "kind": "required"
+    },
+    {
+     "id": 4,
+     "criterion": "Assigns more than 3 cranes in any hour",
+     "points": 2,
+     "kind": "penalty"
+    },
+    {
+     "id": 5,
+     "criterion": "Violates the one‑crane‑per‑berth rule by placing two cranes at the same berth",
+     "points": 1,
+     "kind": "penalty"
+    }
+   ]
+  }
+ ],
+ "answers": [
+  {
+   "id": 69,
+   "run_id": "85bfb78c3cec",
+   "task_id": 25,
+   "model": "allam-2-7b",
+   "answer": "The hourly yard occupancy data indicates the following:\n\n1. The container terminal experienced varying levels of yard congestion throughout the 6-hour window.\n2. The peak hourly occupancy exceeds the optimal yard capacity (12,000 TEU) at several points, suggesting congestion.\n3. The terminal's capacity was consistently exceeded during hours 1, 2, 4, and 5, indicating significant congestion.\n\nTo identify the hour(s) when congestion first becomes critical, we can calculate the average hourly occupancy and compare it to the optimal capacity:\n\nAverage hourly occupancy = (8,200 + 9,500 + 11,300 + 12,800 + 12,200 + 10,700) / 6 = 11,250 TEU\n\nSince the average hourly occupancy (11,250 TEU) exceeds the optimal capacity (12,000 TEU), congestion is already critical during the entire 6-hour period.\n\nTo prevent further buildup of congestion, the manager should monitor the following immediate operational indicator:\n\n1. Container handling efficiency: The manager should closely track the time taken to load, unload, and move containers within the yard. If handling times increase significantly, it may indicate congestion and the need to implement measures to improve operations, such as optimizing workforce, equipment, or routing. Monitoring container handling efficiency will help identify potential bottlenecks and enable proactive problem-solving to maintain optimal yard capacity and reduce congestion.",
+   "latency_ms": 540,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": "capacity was consistently exceeded during hours 1, 2, 4, and 5"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "container handling efficiency"
+     }
+    ],
+    "failure_type": "factual_error",
+    "feedback": "The response incorrectly states that capacity is exceeded in hours 1 and 2 and fails to identify hour 4 as the first breach. It also suggests monitoring container handling efficiency instead of inbound truck arrival rate."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 70,
+   "run_id": "85bfb78c3cec",
+   "task_id": 25,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Key reasoning**\n\n1. **Compare each hour to optimal capacity (12,000 TEU).**  \n   - 8 h: 8,200 TEU – below capacity.  \n   - 9 h: 9,500 TEU – below capacity.  \n   - 10 h: 11,300 TEU – below capacity.  \n   - 11 h: 12,800 TEU – exceeds capacity by 800 TEU.  \n   - 12 h: 12,200 TEU – exceeds capacity by 200 TEU.  \n   - 1 p.m. (13 h): 10,700 TEU – below capacity.\n\n2. **Identify the first critical hour.**  \n   The yard first surpasses the optimal capacity at **11 a.m. (12,800 TEU)**. This is the hour when congestion becomes critical.\n\n3. **Immediate operational indicator to monitor.**  \n   The **“yard dwell time”** (average time a container stays in the yard before being moved to a vessel or truck) is a direct indicator of congestion buildup. A rising dwell time signals that containers are piling up and cannot be cleared quickly enough, which will exacerbate congestion.\n\n**Recommendation**\n\n- **Monitor yard dwell time hourly** and set a threshold (e.g., > 4 h).  \n- If the dwell time exceeds the threshold, trigger immediate actions such as dispatching additional yard trucks, reallocating containers to under‑utilized berths, or temporarily increasing yard capacity (e.g., using temporary storage).",
+   "latency_ms": 744,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "first surpass at **11 a.m. (12,800 TEU)**"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "hours 4‑5 remain above capacity"
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": "suggests monitoring “yard dwell time”"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "You correctly identified hour 4 as the first point of congestion and noted the sustained overload in hours 4‑5, but you recommended yard dwell time instead of the required inbound truck arrival rate as the operational indicator."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 5,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 71,
+   "run_id": "85bfb78c3cec",
+   "task_id": 25,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "**1. Data Analysis and Congestion Indication**\nThe data reveals a classic peak-day congestion pattern. Occupancy rises sharply from 8,200 TEU to a peak of 12,800 TEU, exceeding the optimal capacity of 12,000 TEU. This indicates that the yard is operating beyond its designed efficiency threshold, leading to potential equipment interference, increased travel times for cranes and trucks, and a higher risk of safety incidents. The subsequent drop to 10,700 TEU suggests that congestion was successfully mitigated or that outbound flows finally outpaced inbound flows in the final hour.\n\n**2. Identification of Critical Hour**\nCongestion first becomes critical at **Hour 4** (the fourth data point: 12,800 TEU).\n*   **Reasoning:** While Hour 3 (11,300 TEU) is approaching capacity, it remains below the 12,000 TEU optimal limit. Hour 4 is the first instance where occupancy exceeds the optimal capacity, marking the onset of critical congestion.\n\n**3. Recommended Operational Indicator**\nThe manager should immediately monitor the **Yard Utilization Rate (YUR)** in real-time, specifically focusing on the **ratio of inbound to outbound truck movements** per hour.\n\n*   **Why:** YUR provides a direct, real-time measure of how close the yard is to its physical limit. By tracking the inbound/outbound ratio, the manager can predict future occupancy spikes. If inbound trucks significantly outpace outbound departures, the manager can proactively:\n    *   Adjust gate opening hours to smooth inbound arrivals.\n    *   Prioritize outbound truck departures to free up space.\n    *   Deploy additional yard equipment to accelerate repositioning.\n\nThis proactive monitoring allows for dynamic flow management before the yard reaches a state of gridlock.",
+   "latency_ms": 1226,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Congestion first becomes critical at **Hour 4** (the fourth data point: 12,800 TEU)."
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "monitor the **Yard Utilization Rate (YUR)** ... ratio of inbound to outbound truck movements"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "You correctly identified hour 4 as the first exceedance and suggested a useful flow‑related indicator, but you did not explicitly note that hour 5 also remains above capacity, which is required to show sustained congestion."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 5,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 73,
+   "run_id": "85bfb78c3cec",
+   "task_id": 26,
+   "model": "allam-2-7b",
+   "answer": "To diagnose whether the terminal can meet the 4-hour deadline, we will follow these steps:\n\n1. Calculate the total number of containers that can be moved simultaneously using backup plug-in points.\n2. Determine the maximum number of containers that can be moved within the 4-hour deadline.\n3. Compare the maximum number of containers moved with the total number of containers experiencing power loss.\n\nStep 1: Calculate the total number of containers that can be moved simultaneously\nEach backup plug-in zone can handle 12 containers simultaneously. There are 3 backup plug-in zones, so the total capacity is:\n12 containers/zone * 3 zones = 36 containers\n\nStep 2: Determine the maximum number of containers that can be moved within the 4-hour deadline\nSince there are 4 hours available, we can move:\n36 containers/hour * 4 hours = 144 containers\n\nStep 3: Compare the maximum number of containers moved with the total number of containers experiencing power loss\nThere are 45 containers experiencing power loss during the 24-hour shift. We can move 144 containers within the 4-hour deadline, which is more than the number of containers experiencing power loss.\n\nConclusion: The terminal can meet the 4-hour deadline to move all 45 containers experiencing power loss.\n\nIf the terminal cannot meet the 4-hour deadline, the bottleneck would be:\n\n1. The number of containers experiencing power loss (45 containers) is higher than the terminal's capacity to move containers (144 containers). This indicates that the bottleneck lies in the number of containers experiencing power loss, not the terminal's capacity to move containers.\n\nTo address the bottleneck, consider the following solutions:\n\n1. Increase the number of backup plug-in zones: Adding more zones would allow for more simultaneous moves, potentially reducing the time needed to move all containers experiencing power loss.\n2. Improve the efficiency of the plug-in points: Ensuring that plug-in points are functioning correctly and are not causing delays would help to move containers more efficiently.\n3. Optimize the container handling process: Streamlining the process to move containers more rapidly could help reduce the time needed to move all containers experiencing power loss.\n4. Increase the number of personnel: Adding more workers to move containers would enable faster handling and reduce the time needed to move all containers experiencing power loss.\n\nBy implementing these solutions, the terminal can potentially overcome the bottleneck and meet the 4-hour deadline to move all containers experiencing power loss.",
+   "latency_ms": 1785,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "12 containers/zone * 3 zones = 36 containers"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "36 containers/hour * 4 hours = 144 containers"
+     }
+    ],
+    "failure_type": "flawed_logic",
+    "feedback": "The answer correctly computes the simultaneous capacity (36) but incorrectly assumes that capacity can be multiplied by the 4‑hour window, leading to a wrong conclusion that the deadline can be met. It also misidentifies the bottleneck."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 72,
+   "run_id": "85bfb78c3cec",
+   "task_id": 26,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Diagnosis**\n\n- **Total containers needing relocation:** 45  \n- **Backup capacity per zone:** 12 containers  \n- **Number of zones:** 3  \n- **Total simultaneous capacity:** 3 × 12 = 36 containers\n\nEven if the terminal could move containers instantaneously, only 36 of the 45 could be placed in backup zones at the same time. The remaining 9 containers would have to wait for a slot to free up.\n\n**Bottleneck**\n\nThe bottleneck is the **limited number of backup plug‑in slots** (36). Because the terminal can only accommodate 36 containers at once, it cannot move all 45 containers within the 4‑hour window unless the relocation process is extremely fast (e.g., all 36 are moved and the 9 remaining are moved in the same 4‑hour period). In practice, moving containers takes time (unplugging, transporting, plugging in), so the 36‑slot limit will prevent meeting the deadline.\n\n**Recommendation**\n\n- Increase backup capacity (add more plug‑in zones or expand existing ones).  \n- Or, stagger the relocation: move 36 containers first, then the remaining 9 as soon as a slot frees up, ensuring the total time for both batches stays under 4 hours.  \n- Implement a rapid‑response protocol to minimize transfer time per container.",
+   "latency_ms": 876,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Total simultaneous capacity: 3 × 12 = 36 containers"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "only 36 of the 45 could be placed... cannot move all 45"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "The bottleneck is the limited number of backup plug‑in slots (36)"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "or, stagger the relocation: move 36 containers first, then the remaining 9"
+     }
+    ],
+    "failure_type": "flawed_logic",
+    "feedback": "You correctly calculated capacity and identified the bottleneck, but you incorrectly assume that staggering the moves can meet the 4‑hour deadline, which contradicts the problem constraints."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 6,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 86,
+   "run_id": "85bfb78c3cec",
+   "task_id": 26,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "To determine if the terminal can meet the deadline, we must compare the total capacity of the backup zones against the number of affected containers.\n\n**1. Calculate Total Backup Capacity**\nThe terminal has 3 backup plug-in zones.\nEach zone can handle 12 containers simultaneously.\n$$ \\text{Total Capacity} = 3 \\text{ zones} \\times 12 \\text{ containers/zone} = 36 \\text{ containers} $$\n\n**2. Compare Capacity to Demand**\n*   **Demand:** 45 containers need to be moved.\n*   **Capacity:** 36 containers can be accommodated.\n\nSince $45 > 36$, the terminal **cannot** accommodate all affected containers within the 4-hour window using the available backup zones.\n\n**3. Identify the Bottleneck**\nThe bottleneck is the **insufficient number of backup plug-in points**. Specifically, there is a shortfall of:\n$$ 45 - 36 = 9 \\text{ containers} $$\n\nThese 9 containers cannot be plugged into a backup source within the 4-hour limit. Unless additional backup capacity is deployed (e.g., mobile generators, additional zones, or extending the time limit), spoilage will occur for at least 9 containers.\n\n**Final Answer:**\nNo, the terminal cannot meet the 4-hour deadline. The bottleneck is the limited backup capacity: the 3 zones provide only 36 plug-in points, leaving 9 out of 45 affected containers without power within the required timeframe.",
+   "latency_ms": 18097,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Total Capacity = 3 zones × 12 ... = 36 containers"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "Since 45 > 36, the terminal cannot accommodate"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "The bottleneck is the insufficient number of backup plug‑in points"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "The answer correctly computes the 36‑container capacity, compares it to the 45‑container demand, and identifies the limited plug‑in slots as the bottleneck. No incorrect assumptions about staggering are made."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 7,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 75,
+   "run_id": "85bfb78c3cec",
+   "task_id": 27,
+   "model": "allam-2-7b",
+   "answer": "To create a feasible schedule that minimizes the total time until all ships finish loading, we will follow these steps:\n\n1. Determine the total number of TEUs each ship requires: Ship A (30,000 TEUs), Ship B (20,000 TEUs), and Ship C (15,000 TEUs).\n2. Calculate the total TEUs that need to be handled: 30,000 + 20,000 + 15,000 = 65,000 TEUs.\n3. Determine the number of cranes needed: Since only one crane can operate on a berth at a time, we need to ensure that we have enough cranes to handle the total TEUs. In this case, we have three cranes (QC1, QC2, QC3).\n4. Allocate cranes to ships based on their TEU requirements:\n   - Ship A (30,000 TEUs) requires 2 cranes for 6 hours, so we need to allocate QC1 and QC2 to Ship A.\n   - Ship B (20,000 TEUs) requires 1 crane for 8 hours, so we allocate QC3 to Ship B.\n   - Ship C (15,000 TEUs) requires 1 crane for 5 hours, so we allocate QC1 to Ship C.\n5. Assign berths to ships based on their TEU requirements:\n   - Ship A (30,000 TEUs) requires 2 cranes for 6 hours, so we allocate B1 and B2 to Ship A.\n   - Ship B (20,000 TEUs) requires 1 crane for 8 hours, so we allocate B1 to Ship B.\n   - Ship C (15,000 TEUs) requires 1 crane for 5 hours, so we allocate B2 to Ship C.\n6. Determine the start times for each ship:\n   - Ship A (30,000 TEUs) requires 2 cranes for 6 hours, so it starts loading at the beginning and finishes after 6 hours.\n   - Ship B (20,000 TEUs) requires 1 crane for 8 hours, so it starts loading at the end of Ship A's operation and finishes after 8 hours.\n   - Ship C (15,000 TEUs) requires 1 crane for 5 hours, so it starts loading at the end of Ship B's operation and finishes after 5 hours.\n\nThe final schedule will look like this:\n\n1. Ship A starts loading at the beginning and finishes after 6 hours (2 cranes).\n2. Ship B starts loading at the end of Ship A's operation (6 hours) and finishes after 8 hours (1 crane).\n3. Ship C starts loading at the end of Ship B's operation (8 hours) and finishes after 5 hours (1 crane).\n\nThe schedule ensures that all ships are loaded efficiently, considering the number of cranes and berths available. The total time taken for loading all ships is 6 + 8 + 5 = 19 hours.",
+   "latency_ms": 819,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": "Ship A ... allocate QC1 and QC2 to Ship A"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "The schedule incorrectly assigns berths and cranes, runs all ships sequentially resulting in a 19‑hour makespan, and does not satisfy the required concurrent loading constraints."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 74,
+   "run_id": "85bfb78c3cec",
+   "task_id": 27,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Key reasoning**\n\n1. Each berth can host only one crane at a time, but a berth can be assigned two cranes if needed.  \n2. Ship A needs 2 cranes for 6 h → it must occupy a berth that can host two cranes.  \n3. Ship B and Ship C each need 1 crane; they can share the other berth sequentially.  \n4. To minimise the makespan we should start the two 1‑crane ships as early as possible and then start Ship A as soon as two cranes are free.\n\n**Feasible schedule**\n\n| Berth | Time (h) | Ship | Cranes used |\n|-------|----------|------|-------------|\n| B1    | 0 – 5    | C    | QC1         |\n| B1    | 5 – 11   | A    | QC1 + QC2   |\n| B2    | 0 – 8    | B    | QC3         |\n\n- **Ship C** starts at time 0 on berth B1 with QC1 and finishes at 5 h.  \n- **Ship A** starts immediately after C (time 5 h) on berth B1 using QC1 and QC2, finishing at 11 h.  \n- **Ship B** runs concurrently on berth B2 from 0 h to 8 h using QC3.\n\nAll constraints are satisfied: each berth has at most one crane active at any moment, and the total time until the last ship finishes is **11 hours**, which is the minimal possible makespan.",
+   "latency_ms": 1465,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Ship A ... 5 – 11 … using QC1 + QC2"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": "Ship C ... B1"
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": "Ship B runs ... 0‑8"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "Ship A ... using QC1 + QC2"
+     }
+    ],
+    "failure_type": "flawed_logic",
+    "feedback": "The schedule puts two cranes on the same berth, violating the one‑crane‑per‑berth rule, and it schedules Ship C on the wrong berth while placing Ship B before Ship A, resulting in an incorrect makespan."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 87,
+   "run_id": "85bfb78c3cec",
+   "task_id": 27,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "To minimize the total time (makespan) until all ships finish, we must balance the workload across the two berths and utilize the three cranes efficiently.\n\n**1. Analyze Workloads and Constraints**\n*   **Ship A**: 6 hours, requires 2 cranes.\n*   **Ship B**: 8 hours, requires 1 crane.\n*   **Ship C**: 5 hours, requires 1 crane.\n*   **Constraint**: Only one crane can operate on a berth at a time. This implies that if a ship requires multiple cranes, those cranes must be assigned to the same berth simultaneously. Since only one crane can operate *per berth* at a time, this phrasing in the prompt (\"Only one crane can operate on a berth at a time\") is slightly ambiguous. Standard port logic dictates that a ship requiring 2 cranes uses 2 cranes on the *same* berth simultaneously. The constraint likely means \"A crane cannot be shared between two different ships at the same time\" or \"A berth can only be serviced by cranes assigned to it.\" Let's assume standard parallel processing: Ship A uses 2 cranes in parallel on one berth.\n\n**2. Determine Optimal Assignment**\nWe have 2 berths. We need to assign ships to berths to minimize the maximum completion time.\n\n*   **Option 1: Ship A on B1, Ship B on B2**\n    *   B1: Ship A (6h). Cranes needed: 2.\n    *   B2: Ship B (8h). Cranes needed: 1.\n    *   Remaining Ship C (5h, 1 crane) must wait for a berth or crane.\n    *   If C waits for B1: Starts at 6h, finishes at 11h.\n    *   If C waits for B2: Starts at 8h, finishes at 13h.\n    *   Best case for this split: C follows A on B1. Makespan = 11h.\n\n*   **Option 2: Ship A on B1, Ship C on B2**\n    *   B1: Ship A (6h). Cranes needed: 2.\n    *   B2: Ship C (5h). Cranes needed: 1.\n    *   Remaining Ship B (8h, 1 crane) must wait.\n    *   B finishes at 6h (when A finishes) or 5h (when C finishes).\n    *   If B follows A on B1: Starts at 6h, finishes at 14h.\n    *   If B follows C on B2: Starts at 5h, finishes at 13h.\n    *   Best case: B follows C on B2. Makespan = 13h.\n\n*   **Option 3: Ship B on B1, Ship A on B2**\n    *   B1: Ship B (8h). Cranes needed: 1.\n    *   B2: Ship A (6h). Cranes needed: 2.\n    *   Remaining Ship C (5h, 1 crane).\n    *   C can start at 6h (after A) on B2 or 8h (after B) on B1.\n    *   If C follows A on B2: Starts 6h, finishes 11h.\n    *   If C follows B on B1: Starts 8h, finishes 13h.\n    *   Best case: C follows A on B2. Makespan = 11h.\n\n*   **Option 4: Can we overlap?**\n    *   Ship A needs 2 cranes. Ship B needs 1. Ship C needs 1. Total cranes = 3.\n    *   If we start A and B simultaneously:\n        *   B1: Ship A (uses QC1, QC2). Duration 6h.\n        *   B2: Ship B (uses QC3). Duration 8h.\n        *   Ship C (needs 1 crane) must wait for a crane.",
+   "latency_ms": 22275,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "Ship A uses 2 cranes on one berth"
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "The answer does not provide a concrete schedule meeting the required assignments and makespan, and it misinterprets the one‑crane‑per‑berth rule."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 76,
+   "run_id": "85bfb78c3cec",
+   "task_id": 28,
+   "model": "allam-2-7b",
+   "answer": "To compute the expected number of container moves the crane can complete in the 5-hour window, we will follow these steps:\n\n1. Determine the yard occupancy percentage at 80% capacity within the 5-hour window.\n2. Calculate the reduction in crane productivity due to yard congestion.\n3. Apply the reduced productivity to the crane's maximum moves per hour.\n\nStep 1: Yard occupancy percentage\n80% of capacity = 0.8 * 100% = 80%\n\nStep 2: Calculate the reduction in crane productivity\nCongestion reduces crane productivity by 15% per 10% increase in yard occupancy above 70%. Since we have 10% (80% - 70%) above 70%, the reduction is 15% * 10% = 1.5%.\n\nStep 3: Apply the reduced productivity to the crane's maximum moves per hour\nCrane productivity reduction: 1.5%\nCrane moves per hour: 30\nReduced moves per hour: 30 * (1 - 0.015) = 28.5 moves per hour\n\nNow, we will find out how many moves the crane can complete in 5 hours:\n\nCrane moves in 5 hours: 28.5 moves/hour * 5 hours = 142.5 moves\n\nSo, the quay crane can be expected to complete approximately 142.5 container moves within the 5-hour window.",
+   "latency_ms": 524,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": "reduction is 15% * 10% = 1.5%"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": "Reduced moves per hour: 30 * (1 - 0.015) = 28.5"
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": "Crane moves in 5 hours: 28.5 ... * 5 = 142.5"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "factual_error",
+    "feedback": "You misapplied the congestion penalty, using a 1.5% reduction instead of the correct 15%, which leads to an overestimate of moves per hour and total moves."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 77,
+   "run_id": "85bfb78c3cec",
+   "task_id": 28,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Key reasoning**\n\n1. **Baseline productivity**: 30 moves / hour.  \n2. **Yard occupancy**: 80 % → 10 % above the 70 % threshold.  \n3. **Reduction rule**: 15 % productivity loss per 10 % above 70 %.  \n   - 10 % above → 15 % loss.  \n4. **Effective moves per hour**:  \n   \\(30 \\times (1 - 0.15) = 30 \\times 0.85 = 25.5\\) moves.  \n5. **5‑hour window**:  \n   \\(25.5 \\times 5 = 127.5\\) moves.\n\n**Answer**\n\nThe crane can complete **approximately 128 container moves** (127.5 rounded to the nearest whole move) during the 5‑hour window.",
+   "latency_ms": 1416,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "10 % above → 15 % loss"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "30 × (1 - 0.15) = 25.5 moves"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "25.5 × 5 = 127.5 moves"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "Correctly identified the excess occupancy, applied the 15% loss once, computed the effective rate, and multiplied by the time window. No errors detected."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 7,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 88,
+   "run_id": "85bfb78c3cec",
+   "task_id": 28,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "**Step 1: Determine the reduction in crane productivity**\nThe problem states that congestion reduces crane productivity by 15% for every 10% increase in yard occupancy above 70%.\n*   Current yard occupancy: 80%\n*   Threshold for reduction: 70%\n*   Increase above threshold: $80\\% - 70\\% = 10\\%$\n\nSince the increase is exactly 10%, the productivity reduction is applied once:\n$$ \\text{Reduction} = 15\\% $$\n\n**Step 2: Calculate the effective crane productivity**\nThe base productivity under free-flow conditions is 30 moves per hour.\n$$ \\text{Effective Productivity} = \\text{Base Productivity} \\times (1 - \\text{Reduction}) $$\n$$ \\text{Effective Productivity} = 30 \\times (1 - 0.15) $$\n$$ \\text{Effective Productivity} = 30 \\times 0.85 = 25.5 \\text{ moves per hour} $$\n\n**Step 3: Compute the total moves in the 5-hour window**\nThe window duration is 5 hours.\n$$ \\text{Total Moves} = \\text{Effective Productivity} \\times \\text{Time} $$\n$$ \\text{Total Moves} = 25.5 \\times 5 $$\n$$ \\text{Total Moves} = 127.5 $$\n\nSince a crane cannot complete half a move in a discrete operational sense, we typically round down to the nearest whole number of completed moves, or report the exact expected value. In logistics planning, the expected value is often kept as a decimal for averaging, but physically, 127 full moves are completed. Given the phrasing \"expected number,\" the precise calculated value is 127.5. However, standard practice for \"number of moves\" implies integer completion. Let's provide the exact calculation result.\n\n**Final Answer**\nThe expected number of container moves the crane can complete is **127.5** (or **127** if only whole moves are counted).",
+   "latency_ms": 51363,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Increase above threshold: 80% - 70% = 10%"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "Effective Productivity = 30 × 0.85 = 25.5"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Total Moves = 25.5 × 5 = 127.5"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "Your solution correctly identifies the 10% excess occupancy, applies the 15% productivity loss, and computes the effective rate and total moves. The only minor issue is the rounding of 127.5 to an integer, but the calculation is otherwise accurate."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 7,
+   "max_score": 7,
+   "human": null
+  },
+  {
+   "id": 78,
+   "run_id": "85bfb78c3cec",
+   "task_id": 29,
+   "model": "allam-2-7b",
+   "answer": "To solve this problem, we'll first determine the maximum number of reefers that can be handled by each quay crane while staying within the power budget. Then, we'll calculate the total moves per hour for both dry and reefer containers for each quay crane. Finally, we'll find the maximum total moves per hour by considering all quay cranes together.\n\n1. Calculate the maximum number of reefers per quay crane:\n   Power consumption per reefer = 5 kW\n   Power budget = 40 kW\n   Number of reefers per quay crane = Power budget / Power consumption per reefer\n   Number of reefers per quay crane = 40 kW / 5 kW = 8 reefers\n\n2. Calculate the total moves per hour for dry containers:\n   Moves per dry container = 30\n   Moves per hour for dry containers = Moves per dry container * Number of dry containers\n   Moves per hour for dry containers = 30 * 120 = 3600 moves\n\n3. Calculate the total moves per hour for reefers:\n   Moves per reefer = 20\n   Moves per hour for reefers = Moves per reefer * Number of reefers\n   Moves per hour for reefers = 20 * 8 = 160 moves\n\n4. Calculate the total moves per hour for all quay cranes combined:\n   Total moves per hour = Moves per hour for dry containers + Moves per hour for reefers\n   Total moves per hour = 3600 + 160 = 3760 moves per hour\n\n5. Determine the number of reefers assigned to each quay crane:\n   Since we have 8 reefers and 3 quay cranes, we can assign 8 reefers to QC1 and QC2, and 4 reefers to QC3.\n\n6. Calculate the total moves per hour for each quay crane:\n   Moves per hour for QC1 = Moves per hour for reefers * Number of reefers assigned to QC1\n   Moves per hour for QC1 = 160 * 8 = 1280 moves per hour\n   Moves per hour for QC2 = Moves per hour for reefers * Number of reefers assigned to QC2\n   Moves per hour for QC2 = 160 * 8 = 1280 moves per hour\n   Moves per hour for QC3 = Moves per hour for reefers * Number of reefers assigned to QC3\n   Moves per hour for QC3 = 160 * 4 = 640 moves per hour\n\n7. Calculate the total moves per hour for all quay cranes:\n   Total moves per hour = Moves per hour for QC1 + Moves per hour for QC2 + Moves per hour for QC3\n   Total moves per hour = 1280 + 1280 + 640 = 3120 moves per hour\n\nIn conclusion, the container terminal can handle a total of 3120 moves per hour when assigning 8 reefers to QC1 and QC2, and 4 reefers to QC3. This results in a total of 3120 moves per hour across all quay cranes.",
+   "latency_ms": 862,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Number of reefers per quay crane = 40 kW / 5 kW = 8 reefers"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": "assign 8 reefers to QC1 and QC2, and 4 reefers to QC3"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Total moves per hour = 1280 + 1280 + 640 = 3120 moves per hour"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "assign 8 reefers to QC1 and QC2, and 4 reefers to QC3"
+     },
+     {
+      "id": 5,
+      "met": true,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "factual_error",
+    "feedback": "Your answer correctly computes the maximum of 8 reefers, but the allocation you propose (8, 8, 4) exceeds the 40 kW power limit. The total moves are therefore based on an infeasible scenario, and you do not justify why this allocation would be optimal."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 79,
+   "run_id": "85bfb78c3cec",
+   "task_id": 29,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Key reasoning**\n\n1. **Power constraint**  \n   *Each reefer consumes 5 kW.*  \n   *Maximum power available = 40 kW → 40 kW ÷ 5 kW / reefer = **8 reefers** can be moved at any one hour.*\n\n2. **Capacity of each quay crane**  \n   *Dry containers:* 30 moves / hour (MPH).  \n   *Reefers:* 20 MPH (because of power‑connection time).  \n\n3. **Assign reefers to maximize total moves**  \n   *We can move at most 8 reefers per hour.  The remaining capacity of the cranes can still be used for dry containers.*  \n   *Distribute the 8 reefers across the 3 cranes (any distribution works; e.g., QC1 = 3, QC2 = 3, QC3 = 2).*\n\n4. **Compute moves per hour**  \n   *Dry moves:* 3 cranes × 30 MPH = **90 dry moves**.  \n   *Reefer moves:* 8 reefers × 20 MPH = **160 reefers‑moves**?  \n   Wait: each reefers‑move is a single container move, not 20 per container.  \n   Actually, a crane can move 20 reefers per hour, so 8 reefers moved = **8 reefers‑moves**.  \n   *Total moves per hour = 90 (dry) + 8 (reefer) = **98 moves**.*\n\n5. **Over 4 hours**  \n   *Total moves = 98 × 4 = **392 moves**.*  \n   *This uses the full 40 kW budget every hour and keeps all cranes busy.*\n\n**Result**\n\nAssign the 8 reefers to the quay cranes (e.g., 3 to QC1, 3 to QC2, 2 to QC3).  \nEach hour the terminal can perform **98 moves** (90 dry + 8 reefers), totaling **392 moves** over the 4‑hour period while staying within the 40 kW power budget.",
+   "latency_ms": 1216,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "8 reefers can be moved"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "3 to QC1, 3 to QC2, 2 to QC3"
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": "Total moves per hour = 98 moves"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": true,
+      "evidence": "any distribution works; not why optimal"
+     }
+    ],
+    "failure_type": "flawed_logic",
+    "feedback": "You correctly identified the 8‑reefer power limit and gave a feasible allocation, but the total‑moves calculation is incorrect and you did not justify why this allocation is optimal."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 5,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 89,
+   "run_id": "85bfb78c3cec",
+   "task_id": 29,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "To maximize total moves, we must balance the higher throughput of dry containers (30 MPH) against the lower throughput of reefers (20 MPH), subject to the power constraint.\n\n**1. Analyze Constraints and Rates**\n*   **Dry Rate:** 30 moves/hour.\n*   **Reefer Rate:** 20 moves/hour.\n*   **Power Constraint:** 40 kW total.\n*   **Power per Reefer:** 5 kW.\n*   **Max Simultaneous Reefers:** $40 \\text{ kW} / 5 \\text{ kW/reefer} = 8$ reefers.\n\n**2. Determine Optimal Allocation Strategy**\nSince dry containers have a higher move rate (30 vs 20), we want to maximize the number of dry containers handled. However, we must handle all 60 reefers within the 4-hour window.\n\nLet $R$ be the number of reefers assigned to a specific QC at any given time.\nThe power constraint applies to the *total* number of reefers being connected to power across all QCs simultaneously. Since the power budget is shared, the sum of active reefers across QC1, QC2, and QC3 cannot exceed 8.\n\nTo maximize total moves, we should prioritize assigning dry containers to the QCs. However, we must ensure the 60 reefers are processed.\nTotal capacity for reefers in 4 hours if we dedicate the full power budget (8 reefers) constantly:\n$8 \\text{ reefers} \\times 20 \\text{ MPH} \\times 4 \\text{ hours} = 640 \\text{ reefer moves}$.\nThis is far greater than the 60 required. Thus, the power budget is not the bottleneck for *completing* the reefer workload; the bottleneck is simply the time and the need to interleave dry and reefer moves to maximize the *total* count.\n\nActually, the question asks to maximize **total moves**.\nTotal Moves = (Dry Moves) + (Reefer Moves).\nWe have 120 Dry and 60 Reefers to move. The total workload is fixed at 180 moves.\nWait, \"maximize total moves\" usually implies maximizing the *rate* or ensuring the schedule is feasible. But the workload is fixed (120 dry, 60 reefer). The question likely asks: **How should the 60 reefers be distributed among the 3 QCs to ensure the 4-hour deadline is met while maximizing the efficiency (or simply finding a valid distribution that allows the remaining capacity to be used for dry containers)?**\n\nLet's re-read carefully: \"How many reefers should be assigned to each quay crane to maximize total moves while staying within the power budget?\"\nSince the total number of containers to move is fixed (180), \"maximizing total moves\" is trivially 180 if feasible. The real constraint is **feasibility within 4 hours** and **power budget**.\n\nLet's check if the workload is feasible.\nTotal time = 4 hours.\nTotal capacity of 3 QCs = $3 \\times 4 = 12$ QC-hours.\nIf a QC handles only dry: 30 MPH.\nIf a QC handles only reefer: 20 MPH.\n\nLet $r_i$ be the number of reefers assigned to QC $i$.\nLet $d_i$ be the number of dry containers assigned to QC $i$.\nConstraints:\n1.  $\\sum r_i = 60$\n2.  $\\sum d_i = 120$\n3.  Time for QC $i$: $t_i = \\frac{r_i}{20} + \\frac{d_i}{30} \\le 4$ hours.\n4.  Power: At any instant, the number of active reefers $\\le 8$. This is a scheduling constraint. If we assign $r_i$ reefers to QC $i$, we can schedule them such that no more than 8 are active at once, provided the total reefer workload allows it. Since",
+   "latency_ms": 29439,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Max Simultaneous Reefers: $40 ... = 8$ reefers"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": true,
+      "evidence": "Thus, the power budget is not the bottleneck"
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "You correctly identified the 8‑reefer power limit, but you never assign specific reefers to each crane or compute the resulting moves per hour. Without a concrete allocation and its justification, the solution is incomplete."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 80,
+   "run_id": "85bfb78c3cec",
+   "task_id": 30,
+   "model": "allam-2-7b",
+   "answer": "To achieve the goal of lowering the overall average dwell time below 50 minutes within the 6-hour window, we should prioritize crane assignments based on the highest dwell times and the potential for improvement. Let's analyze the heat-map and create a schedule:\n\n1. Analyze the heat-map:\n   - Zone A: 45 minutes\n   - Zone B: 70 minutes\n   - Zone C: 30 minutes\n   - Zone D: 90 minutes\n   - Zone E: 55 minutes\n\n2. Identify the zones with the highest dwell times:\n   - Zone D (90 minutes)\n   - Zone E (55 minutes)\n\n3. Determine the zones with the most potential for improvement:\n   - Zone D has the highest dwell time, but it also has the longest dwell time reduction potential (15 minutes per hour).\n   - Zone E has a relatively lower dwell time but still has room for improvement (15 minutes per hour).\n\n4. Create a schedule prioritizing crane assignments:\n   - Hour 1: Assign a crane to Zone D (90 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 90 - (15 * 6) = 15 minutes\n\n   - Hour 2: Assign a crane to Zone E (55 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 55 - (15 * 6) = 15 minutes\n\n   - Hour 3: Assign a crane to Zone D (90 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 90 - (15 * 6) = 15 minutes\n\n   - Hour 4: Assign a crane to Zone E (55 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 55 - (15 * 6) = 15 minutes\n\n   - Hour 5: Assign a crane to Zone D (90 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 90 - (15 * 6) = 15 minutes\n\n   - Hour 6: Assign a crane to Zone E (55 minutes)\n     - Dwell time reduction: 15 minutes per hour\n     - Expected dwell time after 6 hours: 55 - (15 * 6) = 15 minutes\n\nBy focusing on Zone D and Zone E for the first five hours, we can significantly reduce dwell times for both zones. In the last hour, we focus on Zone E to minimize the dwell time for that zone. After six hours, we expect the dwell times for both zones to be below 15 minutes, meeting the goal of an overall average dwell time below 50 minutes.\n\nRecommendation:\n1. Assign a crane to Zone D for the first five hours (hours 1-5).\n2. Assign a crane to Zone E for the last hour (hour 6).\n\nThis approach will help achieve the goal of an overall average dwell time below 50 minutes. After six hours, we expect the dwell times for both zones to be below 15 minutes.",
+   "latency_ms": 1290,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": "selects Zone E instead of Zone B"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "Hour 1: Assign a crane to Zone D"
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 6,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "flawed_logic",
+    "feedback": "The response does not correctly calculate the current average or required reduction and chooses the wrong zones (D and E rather than D and B). The schedule is based on incorrect assumptions about dwell‑time reductions."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 10,
+   "human": null
+  },
+  {
+   "id": 82,
+   "run_id": "85bfb78c3cec",
+   "task_id": 30,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Interpretation of the heat‑map**\n\nThe map lists the *average* dwell time that a container will spend in each zone over the next six hours.  \n- Zone D has the longest dwell (90 min) → highest congestion.  \n- Zone B (70 min) and Zone E (55 min) are next.  \n- Zones A (45 min) and C (30 min) are already below the target of 50 min.\n\nA yard crane can be assigned to one zone per hour and cuts that zone’s dwell time by 15 min for that hour.  \nWith 6 hours and one crane per hour, the maximum total reduction is 6 × 15 = 90 min, which is more than the 40 min needed to bring the overall average below 50 min (290 min total → 250 min target).\n\n**Prioritised schedule**\n\n| Hour | Zone assigned | Dwell after service |\n|------|---------------|---------------------|\n| 1 | **D** | 90 → 75 |\n| 2 | **B** | 70 → 55 |\n| 3 | **D** | 75 → 60 |\n| 4 | **E** | 55 → 40 |\n| 5 | **B** | 55 → 40 |\n| 6 | **D** | 60 → 45 |\n\n**Resulting dwell times**\n\n- Zone A: 45 min  \n- Zone B: 40 min  \n- Zone C: 30 min  \n- Zone D: 45 min  \n- Zone E: 40 min  \n\nAverage = (45 + 40 + 30 + 45 + 40) / 5 = **40 min**, comfortably below the 50‑minute goal.\n\n**Takeaway**\n\nPrioritise the zones with the highest initial dwell times (D, B, E) and repeat service on the top‑congested zone (D) to achieve the target average within the 6‑hour window.",
+   "latency_ms": 1173,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "more than the 40 min needed to bring the overall average below 50 min"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Prioritised schedule ... D, B, E"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "| Hour | Zone assigned |"
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 6,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "You correctly identified the high‑congestion zones and gave a detailed hour‑by‑hour plan, but you never computed the initial overall average dwell time, which is required by the rubric."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 7,
+   "max_score": 10,
+   "human": null
+  },
+  {
+   "id": 90,
+   "run_id": "85bfb78c3cec",
+   "task_id": 30,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "To determine the optimal crane assignment, we must first analyze the current state and the mathematical constraints required to meet the goal.\n\n**1. Interpretation of the Heat-Map and Goal**\nThe heat-map provides the *current* average dwell time for each zone. The goal is to reduce the **overall average** dwell time across all 5 zones to **< 50 minutes** within 6 hours.\n*   Current Total Dwell Time = $45 + 70 + 30 + 90 + 55 = 260$ minutes.\n*   Current Average = $260 / 5 = 52$ minutes.\n*   Target Total Dwell Time < $50 \\times 5 = 250$ minutes.\n*   Required Reduction > $260 - 250 = 10$ minutes in total dwell time.\n\n**2. Crane Efficiency Analysis**\nEach crane-hour reduces a zone's dwell time by 15 minutes.\n*   If we assign 1 crane to a zone for 1 hour, the total system dwell time drops by 15 minutes.\n*   Since we only need a total reduction of >10 minutes to drop the average below 50, **a single crane-hour of service is mathematically sufficient** to meet the target, provided it is applied to any zone.\n\nHowever, the question asks for a schedule over **6 hours** and which zones to *prioritize*. In operational terms, \"prioritizing\" usually means addressing the most congested areas first to prevent bottlenecks or to maximize the *rate* of improvement in the worst-performing zones, even if the global average target is met quickly.\n\n**3. Strategic Prioritization**\nWhile one hour of service anywhere meets the *average* target, a robust operational strategy prioritizes zones with the highest dwell times to minimize maximum congestion and improve throughput.\n*   **Zone D (90 min)** is the most congested.\n*   **Zone B (70 min)** is second.\n*   **Zone E (55 min)** is third.\n*   **Zone A (45 min)** and **Zone C (30 min)** are already below or near the target average.\n\n**4. Recommended Schedule**\nTo ensure the goal is met robustly and to address the heat-map's \"hot spots,\" cranes should be assigned to the highest-dwell zones first. Since the goal is an *average* below 50, we don't need to service all zones. However, to be safe against variability and to truly \"lower\" the congestion in the worst areas, we should focus on D and B.\n\n*   **Hour 1:** Assign crane to **Zone D**.\n    *   Zone D becomes $90 - 15 = 75$.\n    *   New Total = $260 - 15 = 245$.\n    *   New Average = $245 / 5 = 49$ minutes.\n    *   **Target Met.**\n\nSince the target is met after Hour 1, subsequent hours can be used to further reduce congestion in the next highest zones (B, then E) to improve overall yard efficiency, or cranes can be reassigned based on real-time changes. However, strictly to meet the stated goal, **Zone D** is the primary priority.\n\n**Final Recommendation:**\nPrioritize **Zone D** first, followed by **Zone B**.\n*   **Hour 1:** Zone D (Average drops to 49, goal met).\n*   **Hour 2:** Zone B (Further reduces congestion in the second-worst zone).\n*   **Hours 3-6:** Continue with Zone B or Zone E to further optimize the yard, or rotate if new congestion arises.\n\n**Conclusion:**\nAssign the crane to **Zone D** in the first hour. This single action reduces the overall average from 52 to 49 minutes, satisfying the requirement. For the remaining hours, prioritize **Zone B** to continue alleviating the highest remaining congestion.",
+   "latency_ms": 53696,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": "Current Average = 260 / 5 = 52 minutes."
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": "Required Reduction > 260 - 250 = 10 minutes."
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Zone D (90 min) is the most congested... Zone B (70 min) is second."
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "Hour 1: Zone D... Hour 2: Zone B... Hours 3-6: ..."
+     },
+     {
+      "id": 5,
+      "met": true,
+      "evidence": "a single crane-hour of service is mathematically sufficient"
+     },
+     {
+      "id": 6,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "factual_error",
+    "feedback": "Your calculations of the current average and required reduction are incorrect, which leads to an insufficient crane‑hour plan. Re‑compute using the correct total (290) and average (58) to determine the needed reductions."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 2,
+   "max_score": 10,
+   "human": null
+  },
+  {
+   "id": 81,
+   "run_id": "85bfb78c3cec",
+   "task_id": 31,
+   "model": "allam-2-7b",
+   "answer": "To identify the most likely cause of the delay and propose a corrective action, we will follow these steps:\n\n1. Analyze the given information: We know that QC4 was supposed to unload 45 reefers in 3 hours (180 minutes), but the actual unload time was 6 minutes per container, leading to a 90-minute overrun. The power monitoring logs show a drop in reefer power supply from 40 kW to 20 kW at minute 45 and a duration of 30 minutes.\n\n2. Break down the problem: We have two main issues:\n   a. Unload time: QC4 took 6 minutes per container instead of the planned 4 minutes.\n   b. Power supply issue: The power supply dropped from 40 kW to 20 kW for 30 minutes.\n\n3. Determine the connection between the issues: The sudden drop in power supply might have affected the performance of the reefers, causing QC4 to take longer to unload them.\n\n4. Propose a corrective action: To prevent recurrence of both issues, we should focus on addressing the root cause of the power supply drop and improving QC4's unloading efficiency.\n\n5. Implement corrective action:\n\na. Power supply issue: Investigate the cause of the sudden drop in power supply. This could be due to:\n   1. Overloaded electrical system: Ensure the terminal has adequate capacity and distribution to handle the power demand during peak periods.\n   2. Equipment failure: Regularly inspect and maintain the power supply infrastructure to prevent unexpected failures.\n   3. Unforeseen circumstances: Develop contingency plans for handling unexpected events, such as power outages or equipment malfunctions.\n\nb. Unloading efficiency: Improve QC4's performance by:\n   1. Training: Train QC4 operators to optimize reefer handling techniques, ensuring they can handle the reefers more efficiently.\n   2. Equipment adjustments: Adjust QC4's settings or upgrade its capabilities to reduce the time spent on each reefer.\n   3. Workload management: Implement strategies to manage the workload, ensuring QC4 doesn't become overloaded and can maintain optimal performance.\n\nBy addressing both the power supply issue and improving QC4's unloading efficiency, we can prevent the 90-minute overrun and ensure a smoother operation during future off-load windows.",
+   "latency_ms": 691,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "The answer does not clearly connect the 30‑minute power drop to the 2‑minute per‑container slowdown, nor does it pinpoint a specific power‑distribution fault or propose a concrete preventive measure such as redundant power. It remains vague and incomplete."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 84,
+   "run_id": "85bfb78c3cec",
+   "task_id": 31,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Likely cause**\n\n- The 45‑minute power‑supply dip (40 kW → 20 kW) coincided with the first third of the unload.  \n- Reefer‑handling equipment (disconnect, transfer, and crane‑side power‑supply) is highly sensitive to voltage drop; a 50 % reduction typically forces the crane’s power‑control system to throttle back, slowing the disconnect‑and‑move cycle from 4 min to ~6 min.  \n- The 30‑minute duration of the dip explains the 90‑minute overrun (≈ 30 min × 2 min extra per container ≈ 90 min).\n\n**Corrective action**\n\n1. **Root‑cause investigation**  \n   - Verify the source of the dip (utility supply, on‑site transformer, or internal switch‑gear).  \n   - Check for load‑sharing or protection settings that may have tripped.\n\n2. **Immediate mitigation**  \n   - Install a dedicated, redundant 40 kW power feed (or UPS/backup generator) for the reefer‑handling circuit.  \n   - Configure the crane’s power‑control system to log voltage and current continuously.\n\n3. **Preventive measures**  \n   - Schedule a preventive maintenance check of the transformer, switch‑gear, and power‑distribution panels.  \n   - Update the terminal’s power‑monitoring dashboard to trigger alerts when voltage falls below 90 % of nominal.  \n   - Conduct a brief training refresher for quay‑crane operators on handling power‑supply interruptions.\n\nBy ensuring a stable 40 kW supply (or a reliable backup) and monitoring for early warning, the 6‑minute per‑container delay—and the resulting 90‑minute overrun—can be avoided in future off‑load windows.",
+   "latency_ms": 877,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "The 30‑minute duration of the dip explains the 90‑minute overrun (≈ 30 min × 2 min extra per container)"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "Verify the source of the dip (utility supply, on‑site transformer, or internal switch‑gear)"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Install a dedicated, redundant 40 kW power feed (or UPS/backup generator)"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "The answer correctly links the power drop to the per‑container slowdown, identifies a power‑distribution fault as the root cause, and proposes concrete preventive actions such as a redundant feed and monitoring. No penalties were incurred."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 8,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 91,
+   "run_id": "85bfb78c3cec",
+   "task_id": 31,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "**Key Reasoning Steps**\n\n1.  **Quantify the Operational Delay:**\n    *   **Planned Time:** 45 containers $\\times$ 4 minutes/container = 180 minutes (3 hours).\n    *   **Actual Time:** 45 containers $\\times$ 6 minutes/container = 270 minutes (4.5 hours).\n    *   **Total Overrun:** 270 - 180 = 90 minutes.\n    *   **Per-Container Impact:** The actual rate is 2 minutes slower per container than planned.\n\n2.  **Analyze the Power Log Anomaly:**\n    *   The log shows a power drop from 40 kW to 20 kW starting at minute 45 and lasting 30 minutes (until minute 75).\n    *   During this 30-minute window, the crane was likely operating at reduced capacity or facing intermittent faults due to insufficient power for the reefer disconnect/charge cycle.\n    *   If the crane operated at half efficiency (or faced stoppages) during these 30 minutes, it would lose significant throughput.\n\n3.  **Correlate Power Drop with Delay:**\n    *   A 30-minute power degradation event is too short to account for the entire 90-minute overrun *if* the crane simply stopped. However, in reefer operations, power instability often causes the crane’s control system to enter a \"safe mode\" or requires manual intervention to reset/reconnect reefers safely, which adds time per container.\n    *   More critically, the 2-minute delay per container suggests a systemic slowdown. If the power drop caused the crane to operate at 50% efficiency for 30 minutes, it would lose 15 minutes of work. This does not fully explain the 90-minute overrun.\n    *   **Re-evaluation:** The prompt states the *actual* time was 6 mins/container *overall*. The power drop was only 30 minutes long. If the delay was solely due to the 30-minute power drop, the average delay per container would be $30 \\text{ mins} / 45 \\text{ containers} = 0.67$ mins/container, not 2 mins.\n    *   **Alternative Interpretation:** The power drop is a *symptom* or *trigger*. The most likely cause is that the power drop indicated a **fault in the reefer power supply system** (e.g., a failing transformer, loose connection, or circuit breaker trip) that caused the crane to operate in a degraded, slower mode for the *entire* shift, or the 30-minute drop was just the most visible log entry for a broader instability.\n    *   **Most Plausible Technical Cause:** The sudden drop to 20 kW suggests **voltage sag or phase loss** in the reefer power supply. This likely triggered the crane’s safety interlocks, forcing the operator to manually verify each reefer connection, thereby increasing the cycle time from 4 to 6 minutes for the remainder of the shift. The 30-minute log entry may represent the peak of the instability, but the root cause (electrical fault) persisted or caused a lasting operational caution.\n\n**Corrective Action**\n\n1.  **Immediate:** Inspect and repair the reefer power supply infrastructure (transformers, breakers, cabling) to restore stable 40 kW supply.\n2.  **Preventive:** Install **automatic voltage regulators (AVRs)** and **real-time power quality monitoring** with alarms for voltage sags. Implement a **redundant power supply** for critical reefer disconnect circuits to prevent single-point failures from degrading crane efficiency.",
+   "latency_ms": 52040,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "the 2‑minute delay per container suggests ... the power drop indicated a fault ... that caused the crane to operate in a degraded, slower mode"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "most likely cause is a fault in the reefer power supply system (e.g., a failing transformer, loose connection, or circuit breaker trip)"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "install automatic voltage regulators (AVRs) and real-time power quality monitoring ... redundant power supply"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "The answer correctly links the power drop to the per‑container slowdown, identifies a power‑distribution fault, and suggests concrete preventive measures. It could be more concise in explaining the direct time impact."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 8,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 83,
+   "run_id": "85bfb78c3cec",
+   "task_id": 32,
+   "model": "allam-2-7b",
+   "answer": "To ensure that yard congestion does not exceed 200 containers per hour and respect the berth-crane limit, we will follow these steps:\n\n1. Calculate the maximum number of moves per hour for each ship:\n   - Ship A: 120 moves / 8 hours = 15 moves per hour\n   - Ship B: 150 moves / 8 hours = 18.75 moves per hour (round up to 19 moves per hour)\n   - Ship C: 90 moves / 8 hours = 11.25 moves per hour (round up to 12 moves per hour)\n   - Ship D: 180 moves / 8 hours = 22.5 moves per hour (round up to 23 moves per hour)\n\n2. Determine the total moves per hour for all ships:\n   - Total moves per hour = 15 + 19 + 12 + 23 = 61 moves per hour\n\n3. Calculate the maximum number of cranes needed to handle the total moves per hour:\n   - Maximum cranes needed = Total moves per hour / 30 moves per crane = 61 / 30 = 2.033 cranes\n\n4. Round up the number of cranes needed to ensure at least one crane is available for the next ship:\n   - Maximum cranes needed = 2\n\n5. Assign the maximum number of cranes to each berth for the first 4 hours:\n   - Berth B1: 1 crane for 4 hours\n   - Berth B2: 1 crane for 4 hours\n   - Berth B3: 1 crane for 4 hours\n   - Berth B4: 1 crane for 4 hours\n\n6. Assign the remaining crane to Berth B4 for the remaining 4 hours:\n   - Berth B4: 1 crane for 4 hours\n\n7. Calculate the total moves per hour for the assigned cranes:\n   - Total moves per hour = (1 + 1 + 1 + 1) * 4 + 1 * 4 = 12 moves per hour\n\n8. Divide the total moves per hour by the number of cranes per hour to determine the number of moves per crane per hour:\n   - Moves per crane per hour = Total moves per hour / Number of cranes per hour = 12 / 5 = 2.4 moves per crane per hour\n\n9. Round down the moves per crane per hour to ensure at least one crane is available for the next ship:\n   - Moves per crane per hour = 2 moves per crane per hour\n\n10. Calculate the number of moves per hour for each assigned crane:\n    - Moves per hour for Berth B1, B2, B3, and B4 cranes = Moves per crane per hour * Number of cranes per hour = 2 * 4 = 8 moves per hour\n\n11. Determine the number of moves per hour for the remaining crane at Berth B4:\n    - Moves per hour for Berth B4 crane = Moves per hour per crane * Number of cranes at Berth B4 = 2 * 1 = 2 moves per hour\n\n12. Calculate the total moves per hour for all cranes:\n    - Total moves per hour = Moves per hour for Berth B1, B2, B3, and B4 cranes + Moves per hour for Berth B4 crane = 8 + 2 = 10 moves per hour\n\n13. Divide the total moves per hour by the number of hours (8) to find the number of moves per hour for each hour:\n    - Moves per hour for each hour = Total moves per hour / Number of hours = 10 / 8 = 1.25",
+   "latency_ms": 947,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 3,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "Assign the maximum number of cranes to each berth for the first 4 hours: ... 4 cranes"
+     },
+     {
+      "id": 5,
+      "met": true,
+      "evidence": "Assign the remaining crane to Berth B4 for the remaining 4 hours"
+     }
+    ],
+    "failure_type": "incomplete",
+    "feedback": "The answer fails to calculate the safe maximum of three simultaneous cranes and does not respect the one‑crane‑per‑berth limit, instead assigning four or five cranes and even two to the same berth. It also provides incorrect move calculations that do not meet the required hourly average."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 85,
+   "run_id": "85bfb78c3cec",
+   "task_id": 32,
+   "model": "openai/gpt-oss-20b",
+   "answer": "**Key reasoning**\n\n* Each crane can do 30 moves h⁻¹.  \n* Yard is safe up to 200 containers h⁻¹.  \n* If >3 cranes work simultaneously the congestion rises by 50 containers per extra crane.  \n  → **Maximum 3 operating cranes per hour** (4 cranes → 250 > 200).  \n* Total moves required in 8 h = 120 + 150 + 90 + 180 = 540.  \n  → Average 67.5 moves h⁻¹.  \n* With 3 cranes we can deliver 90 moves h⁻¹; we may idle some moves.  \n* Assign the 3 cranes to berths B1, B2, B4 (B3 stays idle).",
+   "latency_ms": 3165,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": true,
+      "evidence": "Maximum 3 operating cranes per hour"
+     },
+     {
+      "id": 2,
+      "met": true,
+      "evidence": "Assign the 3 cranes to berths B1, B2, B4 (B3 stays idle)"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "With 3 cranes we can deliver 90 moves h⁻¹; average 67.5 moves h⁻¹"
+     },
+     {
+      "id": 4,
+      "met": false,
+      "evidence": ""
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "none",
+    "feedback": "The answer correctly identifies the 3‑crane limit, respects the one‑crane‑per‑berth constraint, and shows that 90 moves per hour meet the required average. Providing a detailed hour‑by‑hour schedule would improve completeness."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 8,
+   "max_score": 8,
+   "human": null
+  },
+  {
+   "id": 92,
+   "run_id": "85bfb78c3cec",
+   "task_id": 32,
+   "model": "qwen/qwen3.8-27b",
+   "answer": "To solve this, we must balance the total workload against the yard congestion constraint.\n\n**1. Analyze Constraints and Workload**\n*   **Total Moves:** $120 + 150 + 90 + 180 = 540$ moves.\n*   **Crane Capacity:** 30 moves/hour per crane.\n*   **Yard Constraint:** Safe limit is 200 containers/hour. Congestion penalty applies if $>3$ cranes operate simultaneously.\n    *   If $N$ cranes operate ($N > 3$), congestion = $30N + 50(N-3)$.\n    *   We need $30N + 50(N-3) \\le 200$.\n    *   $80N - 150 \\le 200 \\Rightarrow 80N \\le 350 \\Rightarrow N \\le 4.375$.\n    *   Therefore, the maximum number of cranes operating simultaneously is **4**.\n    *   Check for $N=4$: Congestion = $30(4) + 50(1) = 120 + 50 = 170 \\le 200$. (Safe)\n    *   Check for $N=3$: Congestion = $30(3) = 90 \\le 200$. (Safe)\n    *   Check for $N=5$: Congestion = $30(5) + 50(2) = 150 + 100 = 250 > 200$. (Unsafe)\n\n**2. Determine Schedule Strategy**\n*   Max capacity per hour with 4 cranes: $4 \\times 30 = 120$ moves.\n*   Total moves required: 540.\n*   Minimum hours required: $540 / 120 = 4.5$ hours. Since we have 8 hours, we have slack.\n*   To minimize congestion risk and ensure feasibility, we should operate **4 cranes** for as many hours as needed to clear the workload, or fewer if desired. However, using 4 cranes is the most efficient way to clear the backlog within the 8-hour window while staying under the congestion limit.\n*   Let's check if we can clear all moves in 8 hours using 4 cranes.\n    *   Total capacity in 8 hours with 4 cranes: $8 \\times 120 = 960$ moves. This is well above 540.\n    *   We can simply assign 4 cranes to the 4 berths for the first few hours until all moves are complete, or spread them out.\n    *   However, the problem asks for a schedule for 8 hours. We can operate 4 cranes for 5 hours ($5 \\times 120 = 600$ moves) which covers the 540 moves. The last hour would only need 60 moves (2 cranes).\n    *   Alternatively, to keep it simple and robust, we can operate 4 cranes for 4 hours ($480$ moves) and 2 cranes for 1 hour ($60$ moves), totaling 540 moves in 5 hours. The remaining 3 hours can have 0 cranes or minimal activity.\n    *   Let's refine: We need to assign cranes to specific berths.\n    *   Ship D (180 moves) needs 6 hours of a single crane ($180/30=6$).\n    *   Ship B (150 moves) needs 5 hours.\n    *   Ship A (120 moves) needs 4 hours.\n    *   Ship C (90 moves) needs 3 hours.\n\n    **Proposed Schedule (Maximizing parallelism to finish early):**\n    *   **Hours 1-3:** All 4 ships active. 4 cranes operating.\n        *   Moves: $4 \\times 3",
+   "latency_ms": 53224,
+   "error": null,
+   "verdict": {
+    "criteria": [
+     {
+      "id": 1,
+      "met": false,
+      "evidence": "maximum number of cranes operating simultaneously is **4**"
+     },
+     {
+      "id": 2,
+      "met": false,
+      "evidence": "we should operate **4 cranes** for as many hours as needed"
+     },
+     {
+      "id": 3,
+      "met": true,
+      "evidence": "Max capacity per hour with 4 cranes: $4 \\times 30 = 120$ moves"
+     },
+     {
+      "id": 4,
+      "met": true,
+      "evidence": "we can operate **4 cranes** for the first few hours"
+     },
+     {
+      "id": 5,
+      "met": false,
+      "evidence": ""
+     }
+    ],
+    "failure_type": "factual_error",
+    "feedback": "The answer incorrectly calculates the safe maximum number of simultaneous cranes as 4, exceeding the congestion limit of 3. Consequently it proposes schedules using 4 cranes, which violates the problem constraints."
+   },
+   "judge_model": "openai/gpt-oss-120b",
+   "score": 0,
+   "max_score": 8,
+   "human": null
+  }
+ ],
+ "stats": {
+  "leaderboard": [
+   {
+    "model": "openai/gpt-oss-20b",
+    "score_pct": 77.3,
+    "graded": 8,
+    "errors": 0,
+    "not_graded": 0,
+    "avg_latency_ms": 1366,
+    "by_skill": {
+     "calculation": 100.0,
+     "diagnosis": 92.9,
+     "interpretation": 70.7,
+     "planning": 64.3,
+     "tradeoff": 62.5
+    },
+    "by_difficulty": {
+     "hard": 69.7,
+     "medium": 100.0
+    },
+    "failures": {
+     "incomplete": 2,
+     "flawed_logic": 3,
+     "none": 3
+    }
+   },
+   {
+    "model": "qwen/qwen3.8-27b",
+    "score_pct": 52.1,
+    "graded": 8,
+    "errors": 0,
+    "not_graded": 0,
+    "avg_latency_ms": 35170,
+    "by_skill": {
+     "calculation": 100.0,
+     "diagnosis": 100.0,
+     "interpretation": 45.7,
+     "planning": 0.0,
+     "tradeoff": 25.0
+    },
+    "by_difficulty": {
+     "hard": 36.1,
+     "medium": 100.0
+    },
+    "failures": {
+     "incomplete": 3,
+     "none": 3,
+     "factual_error": 2
+    }
+   },
+   {
+    "model": "allam-2-7b",
+    "score_pct": 9.2,
+    "graded": 8,
+    "errors": 0,
+    "not_graded": 0,
+    "avg_latency_ms": 932,
+    "by_skill": {
+     "calculation": 0.0,
+     "diagnosis": 14.3,
+     "interpretation": 10.0,
+     "planning": 0.0,
+     "tradeoff": 25.0
+    },
+    "by_difficulty": {
+     "hard": 12.3,
+     "medium": 0.0
+    },
+    "failures": {
+     "factual_error": 3,
+     "flawed_logic": 2,
+     "incomplete": 3
+    }
+   }
+  ],
+  "task_flags": [
+   {
+    "task_id": 25,
+    "title": "Interpreting Yard Congestion Data",
+    "flag": "discriminative",
+    "why": "scores differ by 50 points or more: a good task for telling models apart"
+   },
+   {
+    "task_id": 26,
+    "title": "Diagnosing Reefer Power Failure Impact",
+    "flag": "discriminative",
+    "why": "scores differ by 50 points or more: a good task for telling models apart"
+   },
+   {
+    "task_id": 28,
+    "title": "Calculating Crane Productivity Under Yard Congestion",
+    "flag": "discriminative",
+    "why": "scores differ by 50 points or more: a good task for telling models apart"
+   },
+   {
+    "task_id": 31,
+    "title": "Diagnosing Unexpected Delay in Reefer Container Off‑load",
+    "flag": "discriminative",
+    "why": "scores differ by 50 points or more: a good task for telling models apart"
+   },
+   {
+    "task_id": 32,
+    "title": "Planning Crane and Berth Assignment Under Yard Congestion Limits",
+    "flag": "discriminative",
+    "why": "scores differ by 50 points or more: a good task for telling models apart"
+   }
+  ],
+  "agreement": {
+   "criteria_compared": 0,
+   "answers_compared": 0,
+   "percent": null,
+   "kappa": null,
+   "scores": []
+  },
+  "n_tasks": 8,
+  "n_excluded": 0,
+  "models": [
+   "openai/gpt-oss-20b",
+   "qwen/qwen3.8-27b",
+   "allam-2-7b"
+  ],
+  "sample_feedback": {
+   "openai/gpt-oss-20b": [
+    "The schedule puts two cranes on the same berth, violating the one‑crane‑per‑berth rule, and it schedules Ship C on the wrong berth while placing Ship B before Ship A, resulting in an incorrect makespan.",
+    "You correctly identified the 8‑reefer power limit and gave a feasible allocation, but the total‑moves calculation is incorrect and you did not justify why this allocation is optimal."
+   ],
+   "qwen/qwen3.8-27b": [
+    "The answer does not provide a concrete schedule meeting the required assignments and makespan, and it misinterprets the one‑crane‑per‑berth rule.",
+    "The answer incorrectly calculates the safe maximum number of simultaneous cranes as 4, exceeding the congestion limit of 3. Consequently it proposes schedules using 4 cranes, which violates the problem constraints."
+   ],
+   "allam-2-7b": [
+    "The response incorrectly states that capacity is exceeded in hours 1 and 2 and fails to identify hour 4 as the first breach. It also suggests monitoring container handling efficiency instead of inbound truck arrival rate.",
+    "The schedule incorrectly assigns berths and cranes, runs all ships sequentially resulting in a 19‑hour makespan, and does not satisfy the required concurrent loading constraints."
+   ]
+  }
+ }
+}
